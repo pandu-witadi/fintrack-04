@@ -24,6 +24,17 @@ interface ClientInfo {
     address?: string;
 }
 
+export interface StatCount {
+    done: number;
+    total: number;
+}
+
+export interface ProjectStats {
+    budget: StatCount;
+    actual: StatCount;
+    trx: StatCount;
+}
+
 export interface Project {
     _id: string;
     code?: string;
@@ -34,6 +45,7 @@ export interface Project {
     typ: 'project' | 'routine' | 'other';
     tags?: string[];
     info: ProjectInfo;
+    stats?: ProjectStats;
     client?: ClientInfo;
     updatedBy?: {
         _id: string;

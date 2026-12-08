@@ -7,6 +7,14 @@ const {
     runFinance
 } = require('../module/project')
 
+const statCount = () => ({
+    type: 'object',
+    properties: {
+        done: { type: 'number' },
+        total: { type: 'number' }
+    }
+})
+
 const resp_200 = {
     type: 'object',
     properties: {
@@ -106,6 +114,15 @@ const resp_200 = {
                 },
                 stDate: { type: 'string', format: 'date' },
                 enDate: { type: 'string', format: 'date' },
+                year: { type: 'number' },
+                stats: {
+                    type: 'object',
+                    properties: {
+                        budget: statCount(),
+                        actual: statCount(),
+                        trx: statCount()
+                    }
+                },
                 createdAt: { type: 'string', format: 'date-time' },
                 updatedAt: { type: 'string', format: 'date-time' }
             }

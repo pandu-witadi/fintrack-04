@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { 
@@ -9,10 +9,7 @@ import {
 } from '../../components/ui/dialog';
 import { Button } from '../../components/ui/button';
 import { useProject } from '../../hooks/useProject.js';
-import { useBudget } from '../../hooks/useBudget.js';
-import { useActual } from '../../hooks/useActual.js';
-import { useTrx } from '../../hooks/useTrx.js';
-import { Project } from '../../services/projectService.js'; 
+import { Project, StatCount } from '../../services/projectService.js'; 
 import ProjectTable from './ProjectTable';
 import AddProjectDialog from './AddProjectDialog';
 
@@ -20,57 +17,23 @@ import AddProjectDialog from './AddProjectDialog';
 export default function FinAllProjectPage() {
     const navigate = useNavigate();
     const { projects, loading, error, fetchAllProject, createProject, deleteProject } = useProject();
-    const { budgets, getAllBudget } = useBudget();
-    const { actuals, getAllActual } = useActual();
-    const { trxs, getAllTrx } = useTrx();
     const [isFormModalOpen, setIsFormModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    // Fetch budget, actual, and transaction data on mount
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                await Promise.all([getAllBudget(), getAllActual(), getAllTrx()]);
-            } catch (error) {
-                console.error('Error fetching stats data:', error);
-            }
-        };
-        fetchData();
-    }, []);
     const projectStats = useMemo(() => {
-        const stats: Record<string, any> = {};
-        
-        projects.forEach(project => {
-            // Filter budgets by project ID - handle both string and object references
-            const projectBudgets = budgets.filter(b => {
-                const budgetProjectId = typeof b.project === 'string' ? b.project : b.project?._id;
-                return budgetProjectId === project._id;
-            });
-            
-            // Filter actuals by project ID
-            const projectActuals = actuals.filter(a => a.project?._id === project._id);
-            
-            // Filter transactions by project ID
-            const projectTrxs = trxs.filter(t => t.project?._id === project._id);
+        const stats: Record<string, { budgetCount: StatCount; actualCount: StatCount; trxCount: StatCount }> = {};
 
+        projects.forEach(project => {
+            if (!project.stats) return;
             stats[project._id] = {
-                budgetCount: {
-                    done: projectBudgets.filter(b => b.done).length,
-                    total: projectBudgets.length
-                },
-                actualCount: {
-                    done: projectActuals.filter(a => a.done).length,
-                    total: projectActuals.length
-                },
-                trxCount: {
-                    done: projectTrxs.filter(t => t.done).length,
-                    total: projectTrxs.length
-                }
+                budgetCount: project.stats.budget,
+                actualCount: project.stats.actual,
+                trxCount: project.stats.trx
             };
         });
-        
+
         return stats;
-    }, [projects, budgets, actuals, trxs]);
+    }, [projects]);
 
     const handleView = (project: Project) => {
         navigate(`/finance/project/${project._id}`);

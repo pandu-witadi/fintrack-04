@@ -2,6 +2,13 @@
 import { useState, useEffect } from 'react';
 import { projectService, Project } from '../services/projectService';
 
+const withCounts = (project: Project) => ({
+    ...project,
+    budgetCount: project.stats?.budget.total ?? project.lBudget?.length ?? 0,
+    actualCount: project.stats?.actual.total ?? project.lActual?.length ?? 0,
+    trxCount: project.stats?.trx.total ?? project.lTrx?.length ?? 0
+});
+
 
 export const useProject = () => {
     const [projects, setAllProject] = useState<Project[]>([]);
@@ -12,14 +19,7 @@ export const useProject = () => {
         try {
             setLoading(true);
             const data = await projectService.getAllProject();
-            // Add computed counts
-            const projectsWithCounts = data.map(project => ({
-                ...project,
-                budgetCount: project.lBudget?.length || 0,
-                actualCount: project.lActual?.length || 0,
-                trxCount: project.lTrx?.length || 0
-            }));
-            setAllProject(projectsWithCounts);
+            setAllProject(data.map(withCounts));
             setError(null);
         } catch (err) {
             setError('Failed to fetch projects');
@@ -33,14 +33,7 @@ export const useProject = () => {
         try {
             setLoading(true);
             const project = await projectService.getProjectById(id);
-
-            // Add computed counts
-            const projectWithCounts = {
-                ...project,
-                budgetCount: project.lBudget?.length || 0,
-                actualCount: project.lActual?.length || 0,
-                trxCount: project.lTrx?.length || 0
-            };
+            const projectWithCounts = withCounts(project);
 
             // Update the projects array with the fetched project
             setAllProject(prev => {
@@ -70,13 +63,7 @@ export const useProject = () => {
     const runFinance = async (id: string) => {
         try {
             const updatedProject = await projectService.runFinance(id);
-            // Add computed counts
-            const projectWithCounts = {
-                ...updatedProject,
-                budgetCount: updatedProject.lBudget?.length || 0,
-                actualCount: updatedProject.lActual?.length || 0,
-                trxCount: updatedProject.lTrx?.length || 0
-            };
+            const projectWithCounts = withCounts(updatedProject);
 
             // Update the projects array with the updated project
             setAllProject(prev => {
@@ -103,12 +90,7 @@ export const useProject = () => {
     const createProject = async (projectData: Omit<Project, '_id' | 'createdAt' | 'updatedAt' | 'updatedBy' | 'lBudget' | 'lActual' | 'lTrx' |  'info'>) => {
         try {
             const newProject = await projectService.createProject(projectData);
-            const projectWithCounts = {
-                ...newProject,
-                budgetCount: newProject.lBudget?.length || 0,
-                actualCount: newProject.lActual?.length || 0,
-                trxCount: newProject.lTrx?.length || 0
-            };
+            const projectWithCounts = withCounts(newProject);
             setAllProject(prev => [projectWithCounts, ...prev]);
             return projectWithCounts;
         } catch (err) {
@@ -121,12 +103,7 @@ export const useProject = () => {
     const updateProject = async (id: string, projectData: Partial<Omit<Project, '_id' | 'createdAt' | 'updatedAt' | 'updatedBy' | 'lBudget' | 'lActual' | 'lTrx' |  'info'>>) => {
         try {
             const updatedProject = await projectService.updateProject(id, projectData);
-            const projectWithCounts = {
-                ...updatedProject,
-                budgetCount: updatedProject.lBudget?.length || 0,
-                actualCount: updatedProject.lActual?.length || 0,
-                trxCount: updatedProject.lTrx?.length || 0
-            };
+            const projectWithCounts = withCounts(updatedProject);
             setAllProject(prev => prev.map(project => project._id === id ? projectWithCounts : project));
             return projectWithCounts;
         } catch (err) {
